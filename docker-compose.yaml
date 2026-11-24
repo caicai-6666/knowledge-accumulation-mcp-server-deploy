@@ -1,0 +1,52 @@
+name: ${COMPOSE_PROJECT_NAME:-knowledge-accumulation-mcp-server-deploy}
+
+services:
+  backend:
+    build:
+      context: ${BACKEND_SOURCE:-./knowledge-accumulation-mcp-server}
+      dockerfile: Dockerfile
+    ports:
+      # 对齐 middleware-service-deploy：仅绑定宿主机回环与 Docker 网桥网关，不直接暴露局域网；
+      # 其他 Compose 业务应用配置 extra_hosts: ["host.docker.internal:host-gateway"] 后通过 http://host.docker.internal:22100/mcp 访问。
+      - "${BIND_ADDRESS:-127.0.0.1}:${BACKEND_PORT:-22100}:8000"
+      - "${DOCKER_HOST_GATEWAY:-172.17.0.1}:${BACKEND_PORT:-22100}:8000"
+    env_file:
+      - .env
+    environment:
+      # 显式固定容器内运行态与路径，防止本地开发期 .env 的 localhost 或 ./data 穿透进容器。
+      APP_NAME: knowledge-accumulation-mcp-server
+      APP_ENV: production
+      APP_HOST: "0.0.0.0"
+      APP_PORT: "8000"
+      APP_PATH_PREFIX: ${APP_PATH_PREFIX:-}
+      MCP_MOUNT_PATH: ${MCP_MOUNT_PATH:-/mcp}
+      MCP_STATELESS_HTTP: ${MCP_STATELESS_HTTP:-true}
+      MCP_MAX_REQUEST_BODY_BYTES: ${MCP_MAX_REQUEST_BODY_BYTES:-67108864}
+      DATA_DIR: /workspace/data
+      OFFICE_CONVERTER_EXECUTABLE: soffice
+      VLLM_MLLM_BASE_URL: ${VLLM_MLLM_BASE_URL:?请配置 .env}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?请配置 .env}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - backend-data:/workspace/data
+    healthcheck:
+      # 仅探测应用自身存活；使用 ProxyHandler({}) 绕过容器内可能存在的代理环境变量。
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:8000/health', timeout=5).close()",
+        ]
+      interval: 15s
+      timeout: 6s
+      retries: 10
+      start_period: 30s
+    mem_limit: ${BACKEND_MEM_LIMIT:-2g}
+    # 回收 LibreOffice 无头转换可能产生的孤儿子进程，避免容器 PID 泄漏。
+    init: true
+    restart: unless-stopped
+
+volumes:
+  backend-data:

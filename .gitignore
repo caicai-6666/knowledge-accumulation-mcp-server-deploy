@@ -1,0 +1,32 @@
+# 默认忽略全部文件；采用白名单显式放行 deploy 编排配置、模板与文档。
+*
+
+# 根目录 deploy 工程文件。
+!/.gitignore
+!/.env.example
+!/AGENTS.md
+!/README.md
+!/CHANGELOG.md
+!/docker-compose.yaml
+
+# 后置强制排除：即使位于已放行路径内，也绝不追踪真实环境密钥、嵌套源码目录、备份与临时产物。
+.env
+.env.*
+!/.env.example
+*.local.yaml
+*.local.yml
+*.secret.*
+*.pem
+*.key
+/knowledge-accumulation-mcp-server/
+/backup/
+/backups/
+*.sql.gz
+*.dump
+.DS_Store
+.idea/
+.vscode/
+*.log
+*.tmp
+*.swp
+*~

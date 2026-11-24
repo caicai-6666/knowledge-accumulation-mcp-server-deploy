@@ -1,0 +1,34 @@
+# 版本升级与变更记录
+
+本文件独立记录 `知识沉淀MCP Server`（`knowledge-accumulation-mcp-server`）deploy 仓库的历次版本变更、关联组件提交号、配置增量与迁移前置步骤。日常部署操作请查阅 [`README.md`](README.md)。
+
+---
+
+## 记录规范
+
+每次生产升级或架构调整必须补充一条记录，至少包含：
+
+1. **双方版本对齐**：deploy 提交号、后端源码提交号及服务镜像 ID。
+2. **环境变量增量**：明确新增、变更或废弃的 `.env` 键名（只写键名与含义，严禁记录真实密钥）。
+3. **数据卷迁移前置动作**：明确已有数据卷在升级前是否需要执行备份或迁移操作。
+4. **回滚提示**：说明若回滚需恢复的镜像标签或配置回退项。
+
+---
+
+## 变更历史
+
+### [初始化基线] - 2026-11-24
+
+- **关联版本与提交号**：
+  - deploy 仓库：`main`（初始化基线）
+  - 后端源码（`BACKEND_SOURCE`）：`7ea92eb`
+  - 容器镜像 ID：`<首次构建后记录>`
+- **变更内容**：
+  - 完成 `knowledge-accumulation-mcp-server-deploy` 独立部署仓库初始化（仅后端模式），启用 `docker-compose.yaml` 单入口编排、白名单 `.gitignore` 与密钥留空 `.env.example`；
+  - 对齐 `middleware-service-deploy` 网络暴露方式（`127.0.0.1` + `${DOCKER_HOST_GATEWAY}` 绑定宿主机 `22100` 端口），启用 `init: true` 回收 LibreOffice 子进程。
+- **环境变量变更**：
+  - 初始基线键集见 `.env.example`。
+- **已有数据卷迁移前置步骤**：
+  - 无（首次初始化）。
+- **回滚注意事项**：
+  - 严禁在回滚过程中使用 `docker compose down --volumes` 清空持久化命名卷。
