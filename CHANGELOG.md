@@ -17,6 +17,24 @@
 
 ## 变更历史
 
+### [中间件平台注册与心跳接入] - 2026-11-26
+
+- **关联版本与提交号**：
+  - deploy 仓库：`main`
+  - 后端源码（`BACKEND_SOURCE`）：`a036def`
+  - 容器镜像 ID：`<重建镜像后记录>`
+- **变更内容**：
+  - 对齐兄弟项目（`knowledge-accumulation-be`、`contract-service-be`、`project-management-be`），为后端接入 `middleware-service` 平台注册登录与后台心跳会话服务（默认平台代号 `mcp-server`，暂不对 `/mcp` 入站请求做 Bearer 鉴权拦截）；
+  - 未配置 `MIDDLEWARE_BASE_URL` 与 `MIDDLEWARE_SECRET` 时保持离线运行，不影响启动与现有能力。
+- **环境变量变更**：
+  - 新增 `MIDDLEWARE_BASE_URL`、`MIDDLEWARE_PLATFORM_CODE`（默认 `mcp-server`）、`MIDDLEWARE_SECRET`、`MIDDLEWARE_REQUEST_TIMEOUT_SECONDS`（默认 `30`）、`MIDDLEWARE_RETRY_INTERVAL_SECONDS`（默认 `30`）。
+- **已有数据卷迁移前置步骤**：
+  - 无（仅补充 `.env` 中所需 `MIDDLEWARE_*` 键并重建后端容器即可；需先在 `middleware-service-deploy/platform.yaml` 中登记 `mcp-server` 平台配置）。
+- **回滚注意事项**：
+  - 回退至前一版本并删除或置空 `.env` 中的 `MIDDLEWARE_*` 配置，严禁使用 `docker compose down --volumes`。
+
+---
+
 ### [初始化基线] - 2026-11-24
 
 - **关联版本与提交号**：

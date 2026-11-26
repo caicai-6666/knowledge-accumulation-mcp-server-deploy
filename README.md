@@ -61,7 +61,8 @@ knowledge-accumulation-mcp-server-deploy/
    ```
 2. **核对 Docker 网桥网关并填写 `.env` 中的必填配置**：
    - 执行 `docker network inspect bridge` 确认宿主机网桥网关地址并写入 `DOCKER_HOST_GATEWAY`（默认 `172.17.0.1`）；
-   - 填写 `VLLM_MLLM_BASE_URL`、`VLLM_MLLM_API_KEY`（若需要）及 `DEEPSEEK_API_KEY`；含 `$`、`#`、空格或 JSON 的值使用单引号包裹。
+   - 填写 `VLLM_MLLM_BASE_URL`、`VLLM_MLLM_API_KEY`（若需要）及 `DEEPSEEK_API_KEY`；
+   - 如需接入 `middleware-service` 平台会话注册与心跳，填写 `MIDDLEWARE_BASE_URL`（如 `http://host.docker.internal:22000`）、`MIDDLEWARE_PLATFORM_CODE`（默认 `mcp-server`）与 `MIDDLEWARE_SECRET`（留空则离线运行）；含 `$`、`#`、空格或 JSON 的值使用单引号包裹。
 3. **静态校验 Compose 配置（严禁输出展开密钥）**：
    ```bash
    docker compose config --quiet
@@ -105,7 +106,8 @@ knowledge-accumulation-mcp-server-deploy/
 1. **环境变量隔离与拓扑固定**：`backend` 通过 `env_file: .env` 读取运行配置，同时 `docker-compose.yaml` 的 `environment:` 段显式固定 `APP_ENV=production`、`APP_HOST=0.0.0.0`、`APP_PORT=8000`、`DATA_DIR=/workspace/data`、`OFFICE_CONVERTER_EXECUTABLE=soffice`，避免本地开发的 `localhost` 或宿主机 LibreOffice 路径污染容器。
 2. **特殊字符单引号规范**：`.env` 中若包含 `$`、`#`、空格或 JSON 字符串，必须使用单引号 `'...'` 包裹，防止 Compose 误插值或提前截断。
 3. **修改 `.env` 生效方式**：修改 `.env` 后必须执行 `docker compose up -d --force-recreate`（或 `docker compose up -d --no-deps --force-recreate backend`），仅执行 `restart` 不会重读 `.env`。
-4. **访问宿主机或内网外部服务**：`backend` 已配置 `extra_hosts: ["host.docker.internal:host-gateway"]`。当 `VLLM_MLLM_BASE_URL` 指向宿主机服务时，在 `.env` 中使用 `http://host.docker.internal:<端口>/v1` 并确保宿主机监听容器网桥可达地址。
+4. **访问宿主机或内网外部服务**：`backend` 已配置 `extra_hosts: ["host.docker.internal:host-gateway"]`。当 `VLLM_MLLM_BASE_URL` 或 `MIDDLEWARE_BASE_URL` 指向宿主机服务时，在 `.env` 中使用 `http://host.docker.internal:<端口>`（如中间件默认 `http://host.docker.internal:22000`），并确保宿主机监听容器网桥可达地址且防火墙放行。
+5. **中间件平台注册与心跳（可选接入）**：当同时配置 `MIDDLEWARE_BASE_URL` 与 `MIDDLEWARE_SECRET` 时，后端会在后台自动向 `middleware-service` 注册登录并按心跳间隔续期（平台代号由 `MIDDLEWARE_PLATFORM_CODE` 指定，默认 `mcp-server`）；两项均留空时离线运行，不阻塞容器启动与 `/mcp` 端点调用。
 
 ---
 
