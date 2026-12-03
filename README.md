@@ -86,6 +86,7 @@ knowledge-accumulation-mcp-server-deploy/
 | `backend` | `http://${BIND_ADDRESS:-127.0.0.1}:${BACKEND_PORT:-22100}`<br>`http://${DOCKER_HOST_GATEWAY:-172.17.0.1}:${BACKEND_PORT:-22100}` | `http://backend:8000` | 宿主机通过 `BACKEND_PORT` 映射容器固定端口 `8000`；MCP 端点为 `/mcp`，健康检查为 `/health` |
 
 - **跨业务应用访问方式（对齐 `middleware-service`）**：其他 Compose 业务应用（如 `project-management-be`、`knowledge-accumulation-be`、`contract-service-be`）无需加入公共网络，只需在各自 Compose 中配置 `extra_hosts: ["host.docker.internal:host-gateway"]`，并设置 MCP 地址为 `http://host.docker.internal:22100/mcp` 即可直连。
+- **Host 白名单与单实例约束**：MCP Streamable HTTP 启用了 DNS Rebinding 防护，默认放行 `127.0.0.1:*`、`localhost:*`、`[::1]:*`、`host.docker.internal:*`、`backend:*` 与 `172.17.0.1:*`；若 `DOCKER_HOST_GATEWAY` 或外部访问域名不同，需在 `.env` 的 `MCP_ALLOWED_HOSTS` 中同步放行（禁止使用通配符 `*`）。此外，因第 2 梯队缓存池与中间件平台会话驻留在进程内存中，部署保持单实例、单 worker 运行。
 - **绑定地址安全**：`BIND_ADDRESS` 默认 `127.0.0.1`，`DOCKER_HOST_GATEWAY` 默认 `172.17.0.1`，不直接绑定局域网或 `0.0.0.0`。
 
 ---
@@ -106,7 +107,7 @@ knowledge-accumulation-mcp-server-deploy/
 1. **环境变量隔离与拓扑固定**：`backend` 通过 `env_file: .env` 读取运行配置，同时 `docker-compose.yaml` 的 `environment:` 段显式固定 `APP_ENV=production`、`APP_HOST=0.0.0.0`、`APP_PORT=8000`、`DATA_DIR=/workspace/data`、`OFFICE_CONVERTER_EXECUTABLE=soffice`，避免本地开发的 `localhost` 或宿主机 LibreOffice 路径污染容器。
 2. **特殊字符单引号规范**：`.env` 中若包含 `$`、`#`、空格或 JSON 字符串，必须使用单引号 `'...'` 包裹，防止 Compose 误插值或提前截断。
 3. **修改 `.env` 生效方式**：修改 `.env` 后必须执行 `docker compose up -d --force-recreate`（或 `docker compose up -d --no-deps --force-recreate backend`），仅执行 `restart` 不会重读 `.env`。
-4. **访问宿主机或内网外部服务**：`backend` 已配置 `extra_hosts: ["host.docker.internal:host-gateway"]`。当 `VLLM_MLLM_BASE_URL` 或 `MIDDLEWARE_BASE_URL` 指向宿主机服务时，在 `.env` 中使用 `http://host.docker.internal:<端口>`（如中间件默认 `http://host.docker.internal:22000`），并确保宿主机监听容器网桥可达地址且防火墙放行。
+4. **访问宿主机或内网外部服务**：`backend` 已配置 `extra_hosts: ["host.docker.internal:host-gateway"]`。当 `VLLM_MLLM_BASE_URL` 或 `MIDDLEWARE_BASE_URL` 指向宿主机服务时，部署期 `.env` 必须使用 `http://host.docker.internal:<端口>`（例如中间件默认 `http://host.docker.internal:22000`），**切勿把本地开发期 `.env` 中的 `127.0.0.1` 直接复制进容器部署 `.env`**，并确保宿主机监听容器网桥可达地址且防火墙放行。
 5. **中间件平台注册与心跳（可选接入）**：当同时配置 `MIDDLEWARE_BASE_URL` 与 `MIDDLEWARE_SECRET` 时，后端会在后台自动向 `middleware-service` 注册登录并按心跳间隔续期（平台代号由 `MIDDLEWARE_PLATFORM_CODE` 指定，默认 `mcp-server`）；两项均留空时离线运行，不阻塞容器启动与 `/mcp` 端点调用。
 
 ---
@@ -142,6 +143,7 @@ docker compose ps --format json backend
 | 修改 `.env` 后容器内配置未生效 | 确认是否仅运行了 `restart`；请改用 `docker compose up -d --force-recreate` |
 | `backend` 健康检查持续 `unhealthy` | 核对容器内监听端口是否为 `8000`、`/health` 是否正常响应、探针是否绕过容器内代理 |
 | 其他业务容器无法连接 `host.docker.internal:22100` | 核对 `DOCKER_HOST_GATEWAY` 是否与 `docker network inspect bridge` 一致，以及宿主机防火墙放行规则 |
+| 跨容器或网关调用 `/mcp` 返回 `HTTP 421 Invalid Host header` | 检查请求 `Host` 头是否已加入 `.env` 的 `MCP_ALLOWED_HOSTS` 白名单（例如 `host.docker.internal:*` 或实际网桥 IP `172.17.0.1:*`） |
 | `file_conversion` Office 转换失败或 OOM | 检查容器 `BACKEND_MEM_LIMIT`（默认 `2g`）是否充足及镜像内 LibreOffice/字体是否完整 |
 
 ---

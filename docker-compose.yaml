@@ -22,6 +22,9 @@ services:
       MCP_MOUNT_PATH: ${MCP_MOUNT_PATH:-/mcp}
       MCP_STATELESS_HTTP: ${MCP_STATELESS_HTTP:-true}
       MCP_MAX_REQUEST_BODY_BYTES: ${MCP_MAX_REQUEST_BODY_BYTES:-67108864}
+      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-127.0.0.1:*,localhost:*,[::1]:*,host.docker.internal:*,backend:*,172.17.0.1:*}
+      MCP_ALLOWED_ORIGINS: ${MCP_ALLOWED_ORIGINS:-http://127.0.0.1:*,http://localhost:*,http://[::1]:*,http://host.docker.internal:*}
+      TZ: ${TZ:-Asia/Shanghai}
       DATA_DIR: /workspace/data
       OFFICE_CONVERTER_EXECUTABLE: soffice
       VLLM_MLLM_BASE_URL: ${VLLM_MLLM_BASE_URL:?请配置 .env}
@@ -31,19 +34,21 @@ services:
     volumes:
       - backend-data:/workspace/data
     healthcheck:
-      # 仅探测应用自身存活；使用 ProxyHandler({}) 绕过容器内可能存在的代理环境变量。
+      # 仅探测应用自身存活；动态跟随 APP_PATH_PREFIX 并使用 ProxyHandler({}) 绕过容器内可能存在的代理环境变量。
       test:
         [
           "CMD",
           "python",
           "-c",
-          "import urllib.request; urllib.request.build_opener(urllib.request.ProxyHandler({})).open('http://127.0.0.1:8000/health', timeout=5).close()",
+          "import os, urllib.request; p = os.environ.get('APP_PATH_PREFIX', '').strip().rstrip('/'); urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f'http://127.0.0.1:8000{p}/health', timeout=5).close()",
         ]
       interval: 15s
       timeout: 6s
       retries: 10
       start_period: 30s
     mem_limit: ${BACKEND_MEM_LIMIT:-2g}
+    # 保持单实例、单 worker 运行，避免进程内 LRU 缓存池与中间件平台会话跨进程状态分裂。
+    stop_grace_period: 30s
     # 回收 LibreOffice 无头转换可能产生的孤儿子进程，避免容器 PID 泄漏。
     init: true
     restart: unless-stopped

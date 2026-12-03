@@ -17,6 +17,24 @@
 
 ## 变更历史
 
+### [部署前配置同步与跨容器 Host 白名单加固] - 2026-12-03
+
+- **关联版本与提交号**：
+  - deploy 仓库：`main`
+  - 后端源码（`BACKEND_SOURCE`）：`3272674`
+  - 容器镜像 ID：`<构建镜像后记录>`
+- **变更内容**：
+  - 后端与 deploy 仓库同步新增 `MCP_ALLOWED_HOSTS` / `MCP_ALLOWED_ORIGINS`，解决 MCP SDK 默认仅放行回环 `Host` 导致同级容器通过 `host.docker.internal:22100` 调用 `/mcp` 返回 `HTTP 421 Invalid Host header` 的问题；
+  - 升级 `Dockerfile` 与 `docker-compose.yaml` 健康检查探针以动态跟随 `APP_PATH_PREFIX` 并绕过容器代理变量，补充 `TZ=Asia/Shanghai`、`stop_grace_period: 30s` 及单实例单 worker 运行约束说明。
+- **环境变量变更**：
+  - 新增 `MCP_ALLOWED_HOSTS`、`MCP_ALLOWED_ORIGINS`、`TZ`（默认 `Asia/Shanghai`）。
+- **已有数据卷迁移前置步骤**：
+  - 无（如已存在 `.env`，按 `.env.example` 增量补充上述 3 项后执行 `docker compose up -d --build --force-recreate`）。
+- **回滚注意事项**：
+  - 回退至前一版本并按需调整 `.env`，严禁使用 `docker compose down --volumes`。
+
+---
+
 ### [中间件平台注册与心跳接入] - 2026-11-26
 
 - **关联版本与提交号**：
