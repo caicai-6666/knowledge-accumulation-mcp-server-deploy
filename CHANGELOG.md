@@ -17,6 +17,23 @@
 
 ## 变更历史
 
+### [VLLM_MLLM_TOOL_TAG_FILE 默认模板同步为 qwen4.txt] - 2026-12-10
+
+- **关联版本与提交号**：
+  - deploy 仓库：`main`
+  - 后端源码（`BACKEND_SOURCE`）：`5d9eb1d`
+  - 容器镜像 ID：`<重建镜像后记录>`
+- **变更内容**：
+  - 同步后端对 `qwen4.txt` 模型思考档位映射（`low -> "low"`、`medium -> "high"`、`xhigh -> "xhigh"`）的支持，将 deploy `.env.example` 中的 `VLLM_MLLM_TOOL_TAG_FILE` 默认示例值更新为 `qwen4.txt`。
+- **环境变量变更**：
+  - 更新 `VLLM_MLLM_TOOL_TAG_FILE` 默认模板值（由 `qwen3.8-flash-next-nvfp4.txt` 同步为 `qwen4.txt`）。
+- **已有数据卷迁移前置步骤**：
+  - 无（如已存在 `.env` 且目标 vLLM 模型切换为对应模板，同步调整 `VLLM_MLLM_TOOL_TAG_FILE` 后重建容器即可）。
+- **回滚注意事项**：
+  - 将 `.env` 中的 `VLLM_MLLM_TOOL_TAG_FILE` 恢复为原模板文件名并重建容器，严禁使用 `docker compose down --volumes`。
+
+---
+
 ### [部署前配置同步与跨容器 Host 白名单加固] - 2026-12-03
 
 - **关联版本与提交号**：
