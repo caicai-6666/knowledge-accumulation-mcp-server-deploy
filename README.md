@@ -62,7 +62,8 @@ knowledge-accumulation-mcp-server-deploy/
 2. **核对 Docker 网桥网关并填写 `.env` 中的必填配置**：
    - 执行 `docker network inspect bridge` 确认宿主机网桥网关地址并写入 `DOCKER_HOST_GATEWAY`（默认 `172.17.0.1`）；
    - 填写 `VLLM_MLLM_BASE_URL`、`VLLM_MLLM_API_KEY`（若需要）及 `DEEPSEEK_API_KEY`；
-   - 如需接入 `middleware-service` 平台会话注册与心跳，填写 `MIDDLEWARE_BASE_URL`（如 `http://host.docker.internal:22000`）、`MIDDLEWARE_PLATFORM_CODE`（默认 `mcp-server`）与 `MIDDLEWARE_SECRET`（留空则离线运行）；含 `$`、`#`、空格或 JSON 的值使用单引号包裹。
+   - 如需接入 `middleware-service` 平台会话注册与心跳，填写 `MIDDLEWARE_BASE_URL`（如 `http://host.docker.internal:22000`）、`MIDDLEWARE_PLATFORM_CODE`（默认 `mcp-server`）与 `MIDDLEWARE_SECRET`（留空则离线运行）；含 `$`、`#`、空格或 JSON 的值使用单引号包裹；
+   - 如需启用钉钉企业内部应用连接或工作通知发送能力，填写可选配置 `DINGTALK_CORP_ID`、`DINGTALK_APP_KEY`、`DINGTALK_APP_SECRET`、`DINGTALK_AGENT_ID`、`DINGTALK_TIMEOUT_SECONDS` 与 `DINGTALK_PROXY_URL`（全部留空不影响容器正常启动）。
 3. **静态校验 Compose 配置（严禁输出展开密钥）**：
    ```bash
    docker compose config --quiet
@@ -109,6 +110,7 @@ knowledge-accumulation-mcp-server-deploy/
 3. **修改 `.env` 生效方式**：修改 `.env` 后必须执行 `docker compose up -d --force-recreate`（或 `docker compose up -d --no-deps --force-recreate backend`），仅执行 `restart` 不会重读 `.env`。
 4. **访问宿主机或内网外部服务**：`backend` 已配置 `extra_hosts: ["host.docker.internal:host-gateway"]`。当 `VLLM_MLLM_BASE_URL` 或 `MIDDLEWARE_BASE_URL` 指向宿主机服务时，部署期 `.env` 必须使用 `http://host.docker.internal:<端口>`（例如中间件默认 `http://host.docker.internal:22000`），**切勿把本地开发期 `.env` 中的 `127.0.0.1` 直接复制进容器部署 `.env`**，并确保宿主机监听容器网桥可达地址且防火墙放行。
 5. **中间件平台注册与心跳（可选接入）**：当同时配置 `MIDDLEWARE_BASE_URL` 与 `MIDDLEWARE_SECRET` 时，后端会在后台自动向 `middleware-service` 注册登录并按心跳间隔续期（平台代号由 `MIDDLEWARE_PLATFORM_CODE` 指定，默认 `mcp-server`）；两项均留空时离线运行，不阻塞容器启动与 `/mcp` 端点调用。
+6. **钉钉核心连接与固定出口代理（可选接入）**：`DINGTALK_CORP_ID`、`DINGTALK_APP_KEY`、`DINGTALK_APP_SECRET`、`DINGTALK_AGENT_ID`、`DINGTALK_TIMEOUT_SECONDS` 与 `DINGTALK_PROXY_URL` 通过 `env_file: .env` 注入容器；未填钉钉凭据时不阻塞容器启动（调用 `send_dingtalk_work_notification` 发送工作通知时必须配置正整数 `DINGTALK_AGENT_ID`）。配置 `DINGTALK_PROXY_URL` 时将严格走显式代理（禁止系统代理且代理失败绝不回退直连）；若代理运行在宿主机上，容器内须填写 `http://host.docker.internal:<端口>`，**切勿填写 `127.0.0.1`**。
 
 ---
 

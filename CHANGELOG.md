@@ -17,6 +17,24 @@
 
 ## 变更历史
 
+### [准备钉钉核心连接基座与工作通知通用工具] - 2026-12-15
+
+- **关联版本与提交号**：
+  - deploy 仓库：`main`
+  - 后端源码（`BACKEND_SOURCE`）：`736f2aa`
+  - 容器镜像 ID：`<重建镜像后记录>`
+- **变更内容**：
+  - 后端参照 `knowledge-accumulation-be` 落地钉钉核心连接基座（`DingTalkProxySettings`、`DingTalkSettings`、`DingTalkHTTPClient`、`PinnedProxyTransport` 与 `DingTalkClient`），并新增通用 MCP 工具 `send_dingtalk_work_notification`（支持通过工作通知 `asyncsend_v2` 向指定员工发送 Markdown 通知卡片）；
+  - 同步补充 deploy `.env.example` 与 `README.md` 可选配置说明，所有钉钉凭据与 `DINGTALK_AGENT_ID` 默认留空且未填时不影响容器正常启动。
+- **环境变量变更**：
+  - 新增可选配置 `DINGTALK_CORP_ID`、`DINGTALK_APP_KEY`、`DINGTALK_APP_SECRET`、`DINGTALK_AGENT_ID`、`DINGTALK_TIMEOUT_SECONDS`（默认 `10`）、`DINGTALK_PROXY_URL`（均由 `env_file: .env` 注入，密钥、AgentID 与代理地址严格留空）。
+- **已有数据卷迁移前置步骤**：
+  - 无（已有 `.env` 无需强制改动即可升级；如需启用钉钉能力或工作通知工具，按 `.env.example` 增量补充上述 6 项后执行 `docker compose up -d --build --force-recreate`）。
+- **回滚注意事项**：
+  - 回退至前一版本并按需清理 `.env` 中的 `DINGTALK_*` 配置，严禁使用 `docker compose down --volumes`。
+
+---
+
 ### [VLLM_MLLM_TOOL_TAG_FILE 默认模板同步为 qwen4.txt] - 2026-12-10
 
 - **关联版本与提交号**：
